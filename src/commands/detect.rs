@@ -107,6 +107,9 @@ mod tests {
     fn new() -> Self {
       let repo = Self(TempDir::new().unwrap());
       repo.git(&["init", "--quiet", "--initial-branch", "main"]);
+      repo.git(&["config", "user.name", "test"]);
+      repo.git(&["config", "user.email", "test@example.com"]);
+      repo.git(&["config", "commit.gpgsign", "false"]);
       repo.write(
         CONFIG_PATH,
         "[packages]\nincludes = [\"packages/*\"]\n[packages.\"packages/a\"]\nname = \"a\"\n",
@@ -137,19 +140,7 @@ mod tests {
 
     fn commit(&self, message: &str) -> String {
       self.git(&["add", "--all"]);
-      self.git(&[
-        "-c",
-        "user.name=test",
-        "-c",
-        "user.email=test@example.com",
-        "-c",
-        "commit.gpgsign=false",
-        "commit",
-        "--quiet",
-        "--allow-empty",
-        "--message",
-        message,
-      ]);
+      self.git(&["commit", "--quiet", "--allow-empty", "--message", message]);
       self.git(&["rev-parse", "HEAD"]).trim().to_string()
     }
 

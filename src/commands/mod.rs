@@ -1,4 +1,5 @@
 pub mod change;
+pub mod detect;
 pub mod init;
 pub mod prepare;
 pub mod release;

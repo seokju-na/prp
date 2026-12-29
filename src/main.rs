@@ -25,6 +25,7 @@ mod workspace;
 
 use crate::commands::Outcome;
 use crate::commands::change::{ChangeArgs, change};
+use crate::commands::detect::{DetectArgs, detect};
 use crate::commands::init::{InitArgs, init};
 use crate::commands::prepare::{PrepareArgs, prepare};
 use crate::commands::release::{ReleaseArgs, release};
@@ -57,6 +58,8 @@ pub enum Command {
   Change(ChangeArgs),
   /// Bump versions, update changelogs and open a release pull request.
   Prepare(PrepareArgs),
+  /// Print the release added by the current commit as JSON, for CI.
+  Detect(DetectArgs),
   /// Publish packages, push tags and create GitHub releases.
   Release(ReleaseArgs),
   /// Publish the current versions as snapshot prereleases.
@@ -97,6 +100,7 @@ fn run_cli(cli: Cli) -> Result<Outcome> {
       Command::Init(args) => init(&cwd, &config_path, args).await,
       Command::Change(args) => change(&workspace()?, args).await,
       Command::Prepare(args) => prepare(&workspace()?, args).await,
+      Command::Detect(args) => detect(&workspace()?, args),
       Command::Release(args) => release(&workspace()?, args).await,
       Command::Snapshot(args) => snapshot(&workspace()?, args).await,
       Command::Status => status(&workspace()?).await,

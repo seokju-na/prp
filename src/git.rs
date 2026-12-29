@@ -151,6 +151,29 @@ impl Git {
         .collect(),
     )
   }
+
+  /// Files under `path` that exist in `to` but not in `from`.
+  pub fn added_paths(&self, from: &str, to: &str, path: &str) -> Result<Vec<PathBuf>> {
+    let raw = self.run(&[
+      "diff",
+      "--relative",
+      "--name-only",
+      "--no-renames",
+      "--diff-filter=A",
+      "-z",
+      from,
+      to,
+      "--",
+      path,
+    ])?;
+    Ok(
+      raw
+        .split('\0')
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .collect(),
+    )
+  }
 }
 
 fn run(root: &Path, args: &[&str]) -> Result<String> {

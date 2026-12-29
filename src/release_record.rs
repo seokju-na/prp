@@ -171,4 +171,39 @@ impl ReleaseRecord {
       search.display()
     )
   }
+
+  /// The newest record of `branch` among the `added` files. A detached HEAD considers
+  /// every branch. Fails when none of them matches the working directory, as `prp release`
+  /// could not carry them out.
+  pub fn select_added(
+    root: &Path,
+    branch: Option<&str>,
+    added: &[PathBuf],
+    packages: &[Package],
+  ) -> Result<Option<(String, Self)>> {
+    let dir = Path::new(RELEASES_DIR);
+    let search = branch.map_or(dir.to_path_buf(), |branch| dir.join(branch));
+    let mut files = added
+      .iter()
+      .filter(|path| path.starts_with(&search) && path.extension().is_some_and(|ext| ext == "toml"))
+      .map(|path| {
+        let stem = path.file_stem().unwrap_or_default();
+        (stem.to_string_lossy().to_string(), path)
+      })
+      .collect::<Vec<_>>();
+    files.sort();
+
+    for (id, path) in files.iter().rev() {
+      let record = Self::load(&root.join(path))?;
+      if record.matches_workspace(packages)? {
+        return Ok(Some((id.clone(), record)));
+      }
+    }
+    match files.last() {
+      Some((id, _)) => {
+        anyhow::bail!("Release \"{id}\" does not match the versions in the working directory")
+      }
+      None => Ok(None),
+    }
+  }
 }

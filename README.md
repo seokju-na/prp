@@ -245,8 +245,57 @@ publish_command = "deno publish --allow-dirty --allow-slow-types"
 | `prp status`   | List packages, their groups and their latest published versions                   |
 | `prp change`   | Write a change file for the current commit                                        |
 | `prp prepare`  | Choose versions, update manifests and changelogs, and open a release pull request |
+| `prp detect`   | Print the release added by the current commit as JSON, for CI                     |
 | `prp release`  | Publish packages, push tags and create GitHub releases                            |
 | `prp snapshot` | Publish the current versions as snapshot prereleases                              |
+
+### Detecting a release in CI
+
+`prp detect` tells whether the current commit merged a release pull request, and what it releases:
+
+```json
+{
+  "id": "20261219141830",
+  "packages": [
+    {
+      "name": "core",
+      "path": "packages/core",
+      "prev_version": "0.3.0",
+      "version": "0.4.0",
+      "tag": "core-v0.4.0"
+    }
+  ]
+}
+```
+
+It prints one line, and `{"id":null,"packages":[]}` when there is no release. In GitHub Actions:
+
+```yaml
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.detect.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: detect
+        run: |
+          release=$(npx --yes please-release-please detect)
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+  release:
+    needs: [detect]
+    if: fromJSON(needs.detect.outputs.release).id != null
+    # ...
+  publish-docs:
+    needs: [detect, release]
+    if: contains(fromJSON(needs.detect.outputs.release).packages.*.path, 'packages/docs')
+    # ...
+```
+
+Only the last commit of a push is checked. To check all of them, fetch the whole history with
+`fetch-depth: 0` and pass `--since "${{ github.event.before }}"`.
 
 ### Exit codes
 
